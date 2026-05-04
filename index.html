@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <!-- iOS Specific Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Health Tracker">
+    <!-- Icon for iOS Home Screen -->
+    <link rel="apple-touch-icon" href="icon-192x192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-192x192.png">
+    <!-- Theme Color for iOS -->
+    <meta name="theme-color" content="#8B9D83">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health & Wellness Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --sage: #8B9D83;
+            --sage-light: #A8B89F;
+            --sage-dark: #6B7D63;
+            --cream: #F5F1E8;
+            --warm-white: #FDFBF7;
+            --terracotta: #C77D61;
+            --soft-blue: #7D9AB5;
+            --text-dark: #2C3E3B;
+            --text-mid: #5A6C68;
+            --shadow: rgba(44, 62, 59, 0.1);
+            --shadow-strong: rgba(44, 62, 59, 0.2);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, var(--cream) 0%, var(--warm-white) 100%);
+            color: var(--text-dark);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, var(--sage) 0%, var(--sage-light) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 1;
+            transition: opacity 0.6s ease;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .wisdom-quote {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: white;
+            text-align: center;
+            max-width: 600px;
+            padding: 0 2rem;
+            font-style: italic;
+            opacity: 0;
+            animation: fadeInQuote 0.8s ease 0.3s forwards;
+        }
+
+        @keyframes fadeInQuote {
+            to { opacity: 1; }
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            opacity: 0;
+            animation: fadeIn 0.8s ease 0.8s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        h1 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 3rem;
+            font-weight: 600;
+            color: var(--sage-dark);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-mid);
+            font-weight: 400;
+        }
+
+        .settings-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--sage);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .settings-btn:hover {
+            background: var(--sage-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow-strong);
+        }
+
+        /* Tab Navigation */
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid rgba(139, 157, 131, 0.2);
+            justify-content: center;
+        }
+
+        .tab {
+            background: none;
+            border: none;
+            padding: 1rem 2rem;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-mid);
+            cursor: pointer;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .tab.active {
+            color: var(--sage-dark);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--sage);
+            border-radius: 2px 2px 0 0;
+        }
+
+        .tab:hover {
+            color: var(--sage);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            animation: slideIn 0.4s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            margin-bottom: 2rem;
+            border: 1px solid rgba(139, 157, 131, 0.1);
+        }
+
+        .card h2 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.8rem;
+            color: var(--sage-dark);
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-dark);
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 2px solid rgba(139, 157, 131, 0.3);
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: var(--warm-white);
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--sage);
+            box-shadow: 0 0 0 3px rgba(139, 157, 131, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--sage);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .btn:hover {
+            background: var(--sage-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow-strong);
+        }
+
+        .btn-secondary {
+            background: var(--soft-blue);
+        }
+
+        .btn-secondary:hover {
+            background: #6A87A0;
+        }
+
+        .btn-danger {
+            background: var(--terracotta);
+        }
+
+        .btn-danger:hover {
+            background: #B36D54;
+        }
+
+        /* Item Lists */
+        .items-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .item {
+            background: var(--cream);
+            padding: 1.2rem;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .item:hover {
+            border-color: var(--sage-light);
+            transform: translateX(4px);
+        }
+
+        .item.completed {
+            opacity: 0.6;
+            background: rgba(139, 157, 131, 0.1);
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            margin-bottom: 0.3rem;
+        }
+
+        .item-details {
+            font-size: 0.9rem;
+            color: var(--text-mid);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-right: 0.3rem;
+            margin-top: 0.3rem;
+        }
+
+        .badge-meal {
+            background: rgba(199, 125, 97, 0.15);
+            color: var(--terracotta);
+        }
+
+        .badge-time {
+            background: rgba(125, 154, 181, 0.15);
+            color: var(--soft-blue);
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 16px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-header h2 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 2rem;
+            color: var(--sage-dark);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: var(--text-mid);
+            cursor: pointer;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: var(--cream);
+            color: var(--text-dark);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-mid);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .empty-state-text {
+            font-size: 1.1rem;
+        }
+
+        /* Quote Editor */
+        .quote-item {
+            background: var(--cream);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .quote-item input {
+            flex: 1;
+        }
+
+        /* Grid Layout */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .settings-btn {
+                position: static;
+                margin-top: 1rem;
+            }
+
+            .tabs {
+                flex-direction: column;
+                gap: 0;
+            }
+
+            .tab {
+                padding: 0.8rem 1rem;
+                text-align: left;
+                border-bottom: 1px solid rgba(139, 157, 131, 0.2);
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <div class="wisdom-quote" id="wisdom-display"></div>
+    </div>
+
+    <!-- Main App -->
+    <div class="container">
+        <header>
+            <h1>Health & Wellness Tracker</h1>
+            <p class="subtitle">Taking care of mom, one day at a time</p>
+            <button class="settings-btn" onclick="openSettings()">⚙️ Settings</button>
+        </header>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('medicines')">💊 Medicines</button>
+            <button class="tab" onclick="switchTab('diet')">🥗 Diet</button>
+            <button class="tab" onclick="switchTab('today')">📋 Today's Summary</button>
+        </div>
+
+        <!-- Medicines Tab -->
+        <div id="medicines-tab" class="tab-content active">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>Add Medicine</h2>
+                    <form onsubmit="addMedicine(event)">
+                        <div class="form-group">
+                            <label for="med-name">Medicine Name</label>
+                            <input type="text" id="med-name" required placeholder="e.g., Aspirin">
+                        </div>
+                        <div class="form-group">
+                            <label for="med-dosage">Dosage</label>
+                            <input type="text" id="med-dosage" required placeholder="e.g., 100mg">
+                        </div>
+                        <div class="form-group">
+                            <label for="med-time-of-day">Time of Day</label>
+                            <select id="med-time-of-day" required>
+                                <option value="morning">🌅 Morning</option>
+                                <option value="afternoon">☀️ Afternoon</option>
+                                <option value="evening">🌆 Evening</option>
+                                <option value="night">🌙 Night</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="med-specific-time">Specific Time (optional)</label>
+                            <input type="time" id="med-specific-time" placeholder="Optional">
+                        </div>
+                        <div class="form-group">
+                            <label for="med-meal-timing">When to Take</label>
+                            <select id="med-meal-timing" required>
+                                <option value="before-meal">🍽️ Before Meal</option>
+                                <option value="after-meal">🍽️ After Meal</option>
+                                <option value="with-meal">🍽️ With Meal</option>
+                                <option value="anytime">⏰ Anytime (Empty Stomach OK)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="med-frequency">Frequency</label>
+                            <select id="med-frequency" required>
+                                <option value="daily">Daily</option>
+                                <option value="twice-daily">Twice Daily</option>
+                                <option value="three-times">Three Times Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="as-needed">As Needed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="med-notes">Notes (optional)</label>
+                            <textarea id="med-notes" placeholder="e.g., Keep refrigerated"></textarea>
+                        </div>
+                        <button type="submit" class="btn">Add Medicine</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Medicine List</h2>
+                    <div id="medicines-list" class="items-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diet Tab -->
+        <div id="diet-tab" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>Add Food/Meal</h2>
+                    <form onsubmit="addFood(event)">
+                        <div class="form-group">
+                            <label for="food-name">Food/Meal Name</label>
+                            <input type="text" id="food-name" required placeholder="e.g., Oatmeal with berries">
+                        </div>
+                        <div class="form-group">
+                            <label for="food-type">Meal Type</label>
+                            <select id="food-type" required>
+                                <option value="breakfast">Breakfast</option>
+                                <option value="lunch">Lunch</option>
+                                <option value="dinner">Dinner</option>
+                                <option value="snack">Snack</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="food-time">Time</label>
+                            <input type="time" id="food-time" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="food-notes">Notes (optional)</label>
+                            <textarea id="food-notes" placeholder="e.g., Low sodium, no sugar"></textarea>
+                        </div>
+                        <button type="submit" class="btn">Add Food</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Food List</h2>
+                    <div id="foods-list" class="items-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Summary Tab -->
+        <div id="today-tab" class="tab-content">
+            <div class="card">
+                <h2>Today's Medicines</h2>
+                <div id="today-medicines" class="items-list"></div>
+            </div>
+
+            <div class="card">
+                <h2>Today's Meals</h2>
+                <div id="today-foods" class="items-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="close-btn" onclick="closeSettings()">&times;</button>
+            </div>
+
+            <h3 style="font-family: 'Crimson Pro', serif; color: var(--sage-dark); margin-bottom: 1rem;">Edit Words of Wisdom</h3>
+            <p style="color: var(--text-mid); margin-bottom: 1.5rem;">These quotes will appear randomly on the loading screen.</p>
+            
+            <div id="quotes-editor"></div>
+
+            <button class="btn" onclick="addQuoteField()" style="margin-top: 1rem;">+ Add New Quote</button>
+            <button class="btn btn-secondary" onclick="saveSettings()" style="margin-top: 1rem; margin-left: 0.5rem;">Save Changes</button>
+        </div>
+    </div>
+
+    <script>
+        // Default wisdom quotes
+        const defaultQuotes = [
+            "Health is the greatest gift, contentment the greatest wealth.",
+            "Take care of your body. It's the only place you have to live.",
+            "An apple a day keeps the doctor away.",
+            "The groundwork of all happiness is health.",
+            "To keep the body in good health is a duty, otherwise we shall not be able to keep our mind strong and clear."
+        ];
+
+        // Initialize data
+        let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+        let foods = JSON.parse(localStorage.getItem('foods')) || [];
+        let wisdomQuotes = JSON.parse(localStorage.getItem('wisdomQuotes')) || defaultQuotes;
+        let todayLog = JSON.parse(localStorage.getItem('todayLog')) || { date: '', medicines: [], foods: [] };
+
+        // Check if it's a new day
+        const today = new Date().toDateString();
+        if (todayLog.date !== today) {
+            todayLog = { date: today, medicines: [], foods: [] };
+            localStorage.setItem('todayLog', JSON.stringify(todayLog));
+        }
+
+        // Loading screen
+        function showLoading() {
+            const randomQuote = wisdomQuotes[Math.floor(Math.random() * wisdomQuotes.length)];
+            document.getElementById('wisdom-display').textContent = randomQuote;
+
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+            }, 2500);
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+
+            if (tabName === 'today') {
+                renderTodaySummary();
+            }
+        }
+
+        // Add medicine
+        function addMedicine(event) {
+            event.preventDefault();
+            
+            const medicine = {
+                id: Date.now(),
+                name: document.getElementById('med-name').value,
+                dosage: document.getElementById('med-dosage').value,
+                timeOfDay: document.getElementById('med-time-of-day').value,
+                specificTime: document.getElementById('med-specific-time').value,
+                mealTiming: document.getElementById('med-meal-timing').value,
+                frequency: document.getElementById('med-frequency').value,
+                notes: document.getElementById('med-notes').value
+            };
+
+            medicines.push(medicine);
+            localStorage.setItem('medicines', JSON.stringify(medicines));
+            
+            event.target.reset();
+            renderMedicines();
+        }
+
+        // Add food
+        function addFood(event) {
+            event.preventDefault();
+            
+            const food = {
+                id: Date.now(),
+                name: document.getElementById('food-name').value,
+                type: document.getElementById('food-type').value,
+                time: document.getElementById('food-time').value,
+                notes: document.getElementById('food-notes').value
+            };
+
+            foods.push(food);
+            localStorage.setItem('foods', JSON.stringify(foods));
+            
+            event.target.reset();
+            renderFoods();
+        }
+
+        // Delete medicine
+        function deleteMedicine(id) {
+            if (confirm('Are you sure you want to delete this medicine?')) {
+                medicines = medicines.filter(m => m.id !== id);
+                localStorage.setItem('medicines', JSON.stringify(medicines));
+                renderMedicines();
+            }
+        }
+
+        // Delete food
+        function deleteFood(id) {
+            if (confirm('Are you sure you want to delete this food item?')) {
+                foods = foods.filter(f => f.id !== id);
+                localStorage.setItem('foods', JSON.stringify(foods));
+                renderFoods();
+            }
+        }
+
+        // Mark medicine as taken
+        function markMedicineTaken(id) {
+            if (!todayLog.medicines.includes(id)) {
+                todayLog.medicines.push(id);
+                localStorage.setItem('todayLog', JSON.stringify(todayLog));
+                renderTodaySummary();
+            }
+        }
+
+        // Mark food as eaten
+        function markFoodEaten(id) {
+            if (!todayLog.foods.includes(id)) {
+                todayLog.foods.push(id);
+                localStorage.setItem('todayLog', JSON.stringify(todayLog));
+                renderTodaySummary();
+            }
+        }
+
+        // Helper functions for formatting
+        function formatTimeOfDay(timeOfDay) {
+            const labels = {
+                'morning': '🌅 Morning',
+                'afternoon': '☀️ Afternoon',
+                'evening': '🌆 Evening',
+                'night': '🌙 Night'
+            };
+            return labels[timeOfDay] || timeOfDay;
+        }
+
+        function formatMealTiming(timing) {
+            const labels = {
+                'before-meal': '🍽️ Before Meal',
+                'after-meal': '🍽️ After Meal',
+                'with-meal': '🍽️ With Meal',
+                'anytime': '⏰ Anytime'
+            };
+            return labels[timing] || timing;
+        }
+
+        // Render medicines
+        function renderMedicines() {
+            const container = document.getElementById('medicines-list');
+            
+            if (medicines.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💊</div>
+                        <div class="empty-state-text">No medicines added yet</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = medicines.map(med => {
+                const timeDisplay = med.specificTime ? `${formatTimeOfDay(med.timeOfDay)} (${med.specificTime})` : formatTimeOfDay(med.timeOfDay);
+                return `
+                    <div class="item">
+                        <div class="item-info">
+                            <div class="item-name">${med.name} - ${med.dosage}</div>
+                            <div class="item-details">
+                                <span class="badge badge-time">${timeDisplay}</span>
+                                <span class="badge badge-meal">${formatMealTiming(med.mealTiming)}</span>
+                                <br>${med.frequency}
+                                ${med.notes ? `<br><i>${med.notes}</i>` : ''}
+                            </div>
+                        </div>
+                        <div class="item-actions">
+                            <button class="btn btn-danger btn-small" onclick="deleteMedicine(${med.id})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render foods
+        function renderFoods() {
+            const container = document.getElementById('foods-list');
+            
+            if (foods.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🥗</div>
+                        <div class="empty-state-text">No foods added yet</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = foods.map(food => `
+                <div class="item">
+                    <div class="item-info">
+                        <div class="item-name">${food.name}</div>
+                        <div class="item-details">
+                            ${food.type.charAt(0).toUpperCase() + food.type.slice(1)} • ${food.time}
+                            ${food.notes ? `<br><i>${food.notes}</i>` : ''}
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-small" onclick="deleteFood(${food.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render today's summary
+        function renderTodaySummary() {
+            const medsContainer = document.getElementById('today-medicines');
+            const foodsContainer = document.getElementById('today-foods');
+
+            if (medicines.length === 0) {
+                medsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💊</div>
+                        <div class="empty-state-text">No medicines scheduled</div>
+                    </div>
+                `;
+            } else {
+                medsContainer.innerHTML = medicines.map(med => {
+                    const taken = todayLog.medicines.includes(med.id);
+                    const timeDisplay = med.specificTime ? `${formatTimeOfDay(med.timeOfDay)} (${med.specificTime})` : formatTimeOfDay(med.timeOfDay);
+                    return `
+                        <div class="item ${taken ? 'completed' : ''}">
+                            <div class="item-info">
+                                <div class="item-name">${med.name} - ${med.dosage} ${taken ? '✓' : ''}</div>
+                                <div class="item-details">
+                                    <span class="badge badge-time">${timeDisplay}</span>
+                                    <span class="badge badge-meal">${formatMealTiming(med.mealTiming)}</span>
+                                </div>
+                            </div>
+                            <div class="item-actions">
+                                ${!taken ? `<button class="btn btn-small" onclick="markMedicineTaken(${med.id})">Mark Taken</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (foods.length === 0) {
+                foodsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🥗</div>
+                        <div class="empty-state-text">No meals scheduled</div>
+                    </div>
+                `;
+            } else {
+                foodsContainer.innerHTML = foods.map(food => {
+                    const eaten = todayLog.foods.includes(food.id);
+                    return `
+                        <div class="item ${eaten ? 'completed' : ''}">
+                            <div class="item-info">
+                                <div class="item-name">${food.name} ${eaten ? '✓' : ''}</div>
+                                <div class="item-details">
+                                    ${food.type.charAt(0).toUpperCase() + food.type.slice(1)} • ${food.time}
+                                </div>
+                            </div>
+                            <div class="item-actions">
+                                ${!eaten ? `<button class="btn btn-small" onclick="markFoodEaten(${food.id})">Mark Eaten</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Settings
+        function openSettings() {
+            document.getElementById('settings-modal').classList.add('active');
+            renderQuotesEditor();
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.remove('active');
+        }
+
+        function renderQuotesEditor() {
+            const container = document.getElementById('quotes-editor');
+            container.innerHTML = wisdomQuotes.map((quote, index) => `
+                <div class="quote-item">
+                    <input type="text" value="${quote}" id="quote-${index}" placeholder="Enter a wisdom quote...">
+                    <button class="btn btn-danger btn-small" onclick="deleteQuote(${index})">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function addQuoteField() {
+            wisdomQuotes.push('');
+            renderQuotesEditor();
+        }
+
+        function deleteQuote(index) {
+            if (wisdomQuotes.length > 1) {
+                wisdomQuotes.splice(index, 1);
+                renderQuotesEditor();
+            } else {
+                alert('You must have at least one quote!');
+            }
+        }
+
+        function saveSettings() {
+            wisdomQuotes = wisdomQuotes.map((_, index) => {
+                const input = document.getElementById(`quote-${index}`);
+                return input ? input.value : '';
+            }).filter(q => q.trim() !== '');
+
+            if (wisdomQuotes.length === 0) {
+                wisdomQuotes = defaultQuotes;
+            }
+
+            localStorage.setItem('wisdomQuotes', JSON.stringify(wisdomQuotes));
+            alert('Settings saved successfully!');
+            closeSettings();
+        }
+
+        // Initialize
+        showLoading();
+        renderMedicines();
+        renderFoods();
+        renderTodaySummary();
+    </script>
+</body>
+</html>
